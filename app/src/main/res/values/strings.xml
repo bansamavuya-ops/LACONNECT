@@ -1,0 +1,41 @@
+<resources>
+    <string name="app_name">PulseSync</string>
+    <string name="tagline">Multi-Brand Speaker &amp; Sensor Sync</string>
+    <string name="nav_sync_hub">Sync Hub</string>
+    <string name="nav_speakers">Speakers</string>
+    <string name="nav_equalizer">EQ &amp; Boost</string>
+    <string name="nav_diagnostics">Telemetry</string>
+
+    <string name="one_click_play">Play Across All Speakers</string>
+    <string name="one_click_play_selected">Play on %1$d Selected</string>
+    <string name="one_click_pause">Pause Synced Playback</string>
+    <string name="pick_audio_file">Load Music File</string>
+    <string name="scan_devices">Scan Nearby</string>
+    <string name="stop_scan">Stop Scan</string>
+    <string name="open_bluetooth_settings">System Bluetooth</string>
+    <string name="grant_bluetooth_permission">Enable Bluetooth Access</string>
+    <string name="turn_on_bluetooth">Turn On Bluetooth</string>
+
+    <string name="power_mode_low_latency">Low-Latency</string>
+    <string name="power_mode_battery_saver">Eco Sync</string>
+    <string name="sync_locked">Phase Locked</string>
+    <string name="sync_calibrating">Aligning</string>
+    <string name="sync_standby">Ready</string>
+
+    <string name="empty_devices_title">No Multi-Brand Nodes Linked Yet</string>
+    <string name="empty_devices_body">Tap Scan Nearby to discover up to 3 Bluetooth speakers or sensor nodes across brands, or pair audio outputs in System Bluetooth.</string>
+    <string name="permission_rationale_title">Nearby Bluetooth Access Needed</string>
+    <string name="permission_rationale_body">PulseSync uses Bluetooth LE and audio routing to connect 2–3 speaker brands simultaneously and align latency in real time. Location is never derived or tracked.</string>
+    <string name="bluetooth_unavailable_title">Bluetooth Radio Unavailable</string>
+    <string name="bluetooth_unavailable_body">This device or emulator does not expose an active Bluetooth radio. You can still test the one-click low-latency audio engine on the system output.</string>
+    <string name="bluetooth_off_title">Bluetooth Is Turned Off</string>
+    <string name="bluetooth_off_body">Turn on Bluetooth to scan, bond, and synchronize heterogeneous speakers in real time.</string>
+
+    <string name="auth_sign_in_google">Sign in with Google</string>
+    <string name="auth_signing_in">Signing in…</string>
+    <string name="auth_sign_out">Sign out</string>
+    <string name="auth_tab_google">Google Login</string>
+    <string name="auth_tab_offline">Offline / Skip</string>
+    <string name="auth_continue_offline">Continue Offline (Skip Login)</string>
+    <string name="offline_mode_label">Offline</string>
+</resources>

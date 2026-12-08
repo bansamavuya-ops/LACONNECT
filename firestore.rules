@@ -1,0 +1,244 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny all unmatched paths by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string &&
+             id.size() >= 1 &&
+             id.size() <= 128 &&
+             id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.displayName is string &&
+             data.displayName.size() >= 1 &&
+             data.displayName.size() <= 100 &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             data.preferredPowerProfile in ['LOW_LATENCY', 'BATTERY_SAVER'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSpeakerProfile(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.speakerAddress is string &&
+             data.speakerAddress.size() >= 1 &&
+             data.speakerAddress.size() <= 64 &&
+             data.speakerName is string &&
+             data.speakerName.size() >= 1 &&
+             data.speakerName.size() <= 100 &&
+             data.brandName is string &&
+             data.brandName.size() >= 1 &&
+             data.brandName.size() <= 60 &&
+             data.phaseOffsetMs is int &&
+             data.phaseOffsetMs >= -50 &&
+             data.phaseOffsetMs <= 50 &&
+             data.gainPercent is number &&
+             data.gainPercent >= 0.0 &&
+             data.gainPercent <= 1.0 &&
+             data.pinned is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidBand(v) {
+      return v is number && v >= -12.0 && v <= 12.0;
+    }
+
+    function isValidEqPreset(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.name is string &&
+             data.name.size() >= 1 &&
+             data.name.size() <= 80 &&
+             data.bandsDb is list &&
+             data.bandsDb.size() == 5 &&
+             isValidBand(data.bandsDb[0]) &&
+             isValidBand(data.bandsDb[1]) &&
+             isValidBand(data.bandsDb[2]) &&
+             isValidBand(data.bandsDb[3]) &&
+             isValidBand(data.bandsDb[4]) &&
+             data.boostEnabled is bool &&
+             data.boostStrength is number &&
+             data.boostStrength >= 0.0 &&
+             data.boostStrength <= 1.0 &&
+             data.bassTrim is number &&
+             data.bassTrim >= 0.0 &&
+             data.bassTrim <= 1.0 &&
+             data.clarityTrim is number &&
+             data.clarityTrim >= 0.0 &&
+             data.clarityTrim <= 1.0 &&
+             data.aiGenerated is bool &&
+             (!('explanation' in data) || (data.explanation is string && data.explanation.size() <= 400)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId',
+                         'displayName',
+                         'preferredPowerProfile',
+                         'createdAt',
+                         'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId',
+                         'displayName',
+                         'photoUrl',
+                         'preferredPowerProfile',
+                         'createdAt',
+                         'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName',
+                         'photoUrl',
+                         'preferredPowerProfile',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /speaker_profiles/{profileId} {
+        allow get: if isOwner(userId) && isValidId(profileId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(profileId) &&
+                         incoming().keys().hasAll([
+                           'userId',
+                           'speakerAddress',
+                           'speakerName',
+                           'brandName',
+                           'phaseOffsetMs',
+                           'gainPercent',
+                           'pinned',
+                           'createdAt',
+                           'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId',
+                           'speakerAddress',
+                           'speakerName',
+                           'brandName',
+                           'phaseOffsetMs',
+                           'gainPercent',
+                           'pinned',
+                           'createdAt',
+                           'updatedAt'
+                         ]) &&
+                         isValidSpeakerProfile(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(profileId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidSpeakerProfile(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'speakerAddress',
+                           'speakerName',
+                           'brandName',
+                           'phaseOffsetMs',
+                           'gainPercent',
+                           'pinned',
+                           'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(profileId);
+      }
+
+      match /eq_presets/{presetId} {
+        allow get: if isOwner(userId) && isValidId(presetId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(presetId) &&
+                         incoming().keys().hasAll([
+                           'userId',
+                           'name',
+                           'bandsDb',
+                           'boostEnabled',
+                           'boostStrength',
+                           'bassTrim',
+                           'clarityTrim',
+                           'aiGenerated',
+                           'createdAt',
+                           'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId',
+                           'name',
+                           'bandsDb',
+                           'boostEnabled',
+                           'boostStrength',
+                           'bassTrim',
+                           'clarityTrim',
+                           'aiGenerated',
+                           'explanation',
+                           'createdAt',
+                           'updatedAt'
+                         ]) &&
+                         isValidEqPreset(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(presetId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidEqPreset(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'name',
+                           'bandsDb',
+                           'boostEnabled',
+                           'boostStrength',
+                           'bassTrim',
+                           'clarityTrim',
+                           'aiGenerated',
+                           'explanation',
+                           'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(presetId);
+      }
+    }
+  }
+}
